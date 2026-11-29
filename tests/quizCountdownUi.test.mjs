@@ -28,6 +28,7 @@ const answerOptions = load('student/components/StudentAnswerOptions.tsx', {
 })
 let seconds = 0
 const professor = load('professor/components/QuizQuestion.tsx', {
+  '../../quiz/serverClock': load('quiz/serverClock.ts'),
   '../../quiz/hooks/useServerCountdown': { useServerCountdown: () => seconds },
   '../../quiz/components/CountdownBar': countdown, './Icon': { Icon: () => null },
   '../../../shared/components/QuestionImage': image,
@@ -36,6 +37,7 @@ const student = load('student/components/StudentQuizQuestion.tsx', {
   '../../../assets/student/timer.svg': { __esModule: true, default: 'timer.svg' },
   './AnswerRevealOverlay': { AnswerRevealOverlay: props => props.exiting ? null : jsxRuntime.jsx('div', { 'data-testid': 'answer-overlay', 'data-correct': props.correct, children: props.answer }) },
   './StudentAnswerOptions': answerOptions, '../../quiz/components/CountdownBar': countdown,
+  './QuizCompletionNotice': load('student/components/QuizCompletionNotice.tsx'),
   '../../quiz/components/QuizTransitionCountdown': transition,
   '../../../shared/components/QuestionImage': image,
 })
@@ -63,6 +65,14 @@ function assertChoiceAnswer(markup, answer) {
   const correctOption = markup.match(/class="[^"]*student-answers__option--correct[^"]*"[^>]*>([\s\S]*?)<\/div>/)?.[1]
   assert.ok(correctOption?.includes(`<span class="student-answers__text">${answer}</span>`))
   assert.doesNotMatch(markup, /student-question__last-answer/)
+}
+function assertCompletionNotice(markup, count) {
+  assert.match(markup, /student-question__footer--transition/)
+  assert.match(markup, /class="quiz-completion"/)
+  assert.match(markup, /모든 문제가 끝났어요!/)
+  assert.match(markup, /quiz-completion__progress/)
+  assert.match(markup, new RegExp(count > 0 ? `전체 결과 보기까지 ${count}초` : '결과 화면을 기다리는 중'))
+  assert.doesNotMatch(markup, /quiz-transition__number|다음 문제까지/)
 }
 
 test('교수·학생 남은 시간 바는 문항 번호와 무관하게 제한시간에서 0까지 줄어든다', () => {
@@ -130,12 +140,12 @@ test('서버 마감 뒤에는 문제 아래에 숫자 애니메이션을 표시�
   assert.deepEqual(bar(next), { value: 60, max: 60 })
 })
 
-test('마지막 문항도 기존 문제와 정답 아래에 결과 확인 카운트다운을 표시한다', () => {
+test('마지막 문항은 기존 정답 아래에 완료 문구와 결과 진행 표시를 보여 주고 다음 문제 카운트다운과 구분한다', () => {
   seconds = 2
   assert.match(renderProfessor({ ...question, phase: 'between', nextOpensAt: '', isLast: true }), /결과까지 2초/)
   const markup = renderStudent({ ...studentProps, index: 3, phase: 'feedback', secondsLeft: 2,
     question: { title: 'OX', options: ['O', 'X'], correctAnswer: 0 }, selected: 0 })
-  assertInlineCountdown(markup, 2, '전체 결과 보기')
+  assertCompletionNotice(markup, 2)
   assertChoiceAnswer(markup, 'O')
   assert.doesNotMatch(markup, /data-testid="answer-overlay"/)
   assert.match(markup, /정답 · 내 선택/)
@@ -212,6 +222,7 @@ function lastQuestionRoom() {
     '../../room/RoomEndedNotice': { RoomEndedNotice: () => null },
     '../../room/ClassroomStatus': { ClassroomStatus: () => null },
     '../../quiz/hooks/useServerCountdown': { useServerCountdown: (at, offset) => serverClock.remainingSeconds(at, offset, now) },
+    '../../quiz/serverClock': serverClock,
     '../../quiz/components/QuizStartCountdown': { QuizStartCountdown: () => null },
     '../components/StudentHeader': none, '../components/StudentChat': none,
     '../components/StudentQuizQuestion': student, '../components/StudentQuizResults': resultView,
@@ -248,7 +259,7 @@ test('마지막 문항 마감 메시지의 정답을 5초 동안 유지하고 �
     assert.match(markup, /마지막 문제: FIFO 자료구조는/)
     assertChoiceAnswer(markup, '큐')
     assert.match(markup, /내가 고른 답/)
-    assertInlineCountdown(markup, count, '전체 결과 보기')
+    assertCompletionNotice(markup, count)
     assert.doesNotMatch(markup, /student-results/)
   }
   send({ type: 'QUIZ_FINISHED', runId: 7, result: { questions: [
@@ -259,7 +270,7 @@ test('마지막 문항 마감 메시지의 정답을 5초 동안 유지하고 �
   ] } }, 9)
   const result = room.render(base + 9000)
   assert.match(result, /student-results__counter/)
-  assert.doesNotMatch(result, /student-question__last-answer|class="quiz-transition"/)
+  assert.doesNotMatch(result, /student-question__last-answer|class="quiz-transition"|class="quiz-completion"/)
 })
 
 test('마지막 정답 확인 중 재접속해도 서버 정답과 남은 결과 대기 시간을 복원한다', () => {
@@ -273,6 +284,6 @@ test('마지막 정답 확인 중 재접속해도 서버 정답과 남은 결과
       myAnswers: [{ runQuestionId: 12, choiceId: 101 }] } } })
   const markup = room.render(base)
   assertChoiceAnswer(markup, '큐')
-  assertInlineCountdown(markup, 4, '전체 결과 보기')
+  assertCompletionNotice(markup, 4)
   assert.doesNotMatch(markup, /data-testid="answer-overlay"|student-results/)
 })
