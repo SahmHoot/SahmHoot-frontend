@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { RoomEndedNotice } from '../../room/RoomEndedNotice'
 import { ClassroomStatus } from '../../room/ClassroomStatus'
 import { useServerCountdown } from '../../quiz/hooks/useServerCountdown'
+import { QuizStartCountdown } from '../../quiz/components/QuizStartCountdown'
 import type { ProfessorQuizState } from '../../quiz/professorQuizReducer'
 import StudentHeader from '../components/StudentHeader'
 import StudentChat from '../components/StudentChat'
@@ -50,6 +51,10 @@ interface LiveQuestionProps {
 
 function LiveQuestion({ quiz, answer, correctChoiceId, notice, onSelect }: LiveQuestionProps) {
   const seconds = useServerCountdown(quiz.phase === 'between' ? quiz.nextOpensAt : quiz.closesAt, quiz.clockOffsetMs)
+  // 서버가 첫 문항에 확보한 준비 시간만 사용한다. 재접속해도 로컬에서 3초를 다시 시작하지 않는다.
+  if (quiz.phase === 'question' && quiz.questionNo === 1 && seconds > quiz.timeLimitSeconds) {
+    return <QuizStartCountdown seconds={seconds - quiz.timeLimitSeconds} />
+  }
   // 화면 컴포넌트는 선택지 순서(index)로 그리고, 서버와는 선택지 ID로 주고받는다.
   const indexOf = (choiceId: number | null) => choiceId === null ? -1 : quiz.choices.findIndex((choice) => choice.id === choiceId)
   const selected = indexOf(answer)
