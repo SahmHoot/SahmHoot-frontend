@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { RoomEndedNotice } from '../../room/RoomEndedNotice'
 import { ClassroomStatus } from '../../room/ClassroomStatus'
 import { useServerCountdown } from '../../quiz/hooks/useServerCountdown'
+import { remainingSeconds } from '../../quiz/serverClock'
 import { QuizStartCountdown } from '../../quiz/components/QuizStartCountdown'
 import type { ProfessorQuizState } from '../../quiz/professorQuizReducer'
 import StudentHeader from '../components/StudentHeader'
@@ -51,9 +52,12 @@ interface LiveQuestionProps {
 
 function LiveQuestion({ quiz, answer, correctChoiceId, notice, onSelect }: LiveQuestionProps) {
   const seconds = useServerCountdown(quiz.phase === 'between' ? quiz.nextOpensAt : quiz.closesAt, quiz.clockOffsetMs)
+  const startSeconds = quiz.startCountdownEndsAt
+    ? remainingSeconds(quiz.startCountdownEndsAt, quiz.clockOffsetMs, Date.now())
+    : seconds - quiz.timeLimitSeconds
   // 서버가 첫 문항에 확보한 준비 시간만 사용한다. 재접속해도 로컬에서 3초를 다시 시작하지 않는다.
-  if (quiz.phase === 'question' && quiz.questionNo === 1 && seconds > quiz.timeLimitSeconds) {
-    return <QuizStartCountdown seconds={seconds - quiz.timeLimitSeconds} />
+  if (quiz.phase === 'question' && quiz.questionNo === 1 && startSeconds > 0) {
+    return <QuizStartCountdown seconds={startSeconds} />
   }
   // 화면 컴포넌트는 선택지 순서(index)로 그리고, 서버와는 선택지 ID로 주고받는다.
   const indexOf = (choiceId: number | null) => choiceId === null ? -1 : quiz.choices.findIndex((choice) => choice.id === choiceId)
@@ -61,5 +65,5 @@ function LiveQuestion({ quiz, answer, correctChoiceId, notice, onSelect }: LiveQ
   return <StudentQuizQuestion question={{ title: quiz.content, options: quiz.choices.map((choice) => choice.content), correctAnswer: indexOf(correctChoiceId) }}
     image={quiz.image}
     index={quiz.questionNo - 1} total={quiz.totalQuestions} phase={quiz.phase === 'between' ? 'feedback' : seconds === 0 ? 'closing' : 'question'}
-    secondsLeft={seconds} timeLimitSeconds={quiz.timeLimitSeconds} closesAt={quiz.closesAt} clockOffsetMs={quiz.clockOffsetMs} selected={selected < 0 ? null : selected} notice={notice} onSelect={(index) => onSelect(quiz.choices[index].id)} />
+    secondsLeft={quiz.phase === 'question' ? Math.min(seconds, quiz.timeLimitSeconds) : seconds} timeLimitSeconds={quiz.timeLimitSeconds} closesAt={quiz.closesAt} clockOffsetMs={quiz.clockOffsetMs} selected={selected < 0 ? null : selected} notice={notice} onSelect={(index) => onSelect(quiz.choices[index].id)} />
 }

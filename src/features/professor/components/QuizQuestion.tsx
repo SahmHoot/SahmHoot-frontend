@@ -1,5 +1,6 @@
 import "./QuizQuestion.css";
 import { useServerCountdown } from "../../quiz/hooks/useServerCountdown";
+import { remainingSeconds } from "../../quiz/serverClock";
 import type { ProfessorQuizState } from "../../quiz/professorQuizReducer";
 import { CountdownBar } from "../../quiz/components/CountdownBar";
 import { Icon } from "./Icon";
@@ -13,9 +14,13 @@ function timerText(
   if (quiz.phase === "between") {
     return `${quiz.isLast ? "결과까지" : "다음 문제까지"} ${seconds}초`;
   }
-  if (quiz.questionNo === 1 && seconds > quiz.timeLimitSeconds) return "학생 준비 중";
+  const startSeconds = quiz.startCountdownEndsAt
+    ? remainingSeconds(quiz.startCountdownEndsAt, quiz.clockOffsetMs, Date.now())
+    : seconds - quiz.timeLimitSeconds;
+  if (quiz.questionNo === 1 && startSeconds > 0) return "학생 준비 중";
   if (seconds === 0) return "마감 중";
-  return `남은 시간 ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const remaining = Math.min(seconds, quiz.timeLimitSeconds);
+  return `남은 시간 ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
 }
 
 export function QuizQuestion({

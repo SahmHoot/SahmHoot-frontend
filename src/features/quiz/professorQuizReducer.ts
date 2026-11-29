@@ -17,6 +17,8 @@ export interface ActiveQuestion {
   image?: QuestionOpenedMessage['image']
   choices: RunChoice[]
   closesAt: string
+  /** 첫 문항의 준비 종료 시각. 메시지의 서버 시각 또는 스냅샷의 openedAt에서 파생한다. */
+  startCountdownEndsAt?: string
   timeLimitSeconds: number
   answeredCount: number
   clockOffsetMs: number
@@ -92,6 +94,12 @@ export function professorQuizReducer(
             image: message.image,
             choices: message.choices,
             closesAt: message.closesAt,
+            // 마감 시각의 올림분이 준비 시간에 더해지지 않도록 메시지의 서버 시각을 기준으로 삼는다.
+            // 늦게 발행된 메시지도 기존 제한시간 앞의 경계를 넘겨 기다리지 않는다.
+            startCountdownEndsAt: message.questionNo === 1
+              ? new Date(Math.min(Date.parse(message.sentAt) + 3000,
+                  Date.parse(message.closesAt) - message.timeLimitSeconds * 1000)).toISOString()
+              : undefined,
             timeLimitSeconds: message.timeLimitSeconds,
             answeredCount: 0,
             clockOffsetMs: clockOffsetMs(message.sentAt, receivedAt),
@@ -181,6 +189,7 @@ function fromSnapshot(snapshot: RoomStateResponse, receivedAt: number): Professo
     image: question.image,
     choices: question.choices,
     closesAt: question.closesAt,
+    startCountdownEndsAt: question.questionNo === 1 ? question.openedAt : undefined,
     timeLimitSeconds: question.timeLimitSeconds,
     // 서버는 QUESTION 단계에서만 응답 인원을 준다. 피드백 중 새로고침하면 다음 문항까지 0으로 보인다.
     answeredCount:

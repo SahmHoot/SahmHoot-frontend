@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 import { QuizTransitionCountdown } from './QuizTransitionCountdown'
 
-/** 학생 전용 시작 연출. 남은 시간은 부모가 서버의 첫 문항 마감 시각으로 계산한다. */
+/** 학생 전용 시작 연출. 남은 시간은 부모가 서버 시각 기준 준비 종료 시각으로 계산한다. */
 export function QuizStartCountdown({ seconds, label = '퀴즈 시작' }: { seconds: number; label?: string }) {
   if (seconds <= 0 || typeof document === 'undefined') return null
   return createPortal(<div className="quiz-start-stage">
