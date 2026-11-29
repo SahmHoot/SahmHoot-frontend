@@ -4,6 +4,7 @@
 .student-question__timer--urgent { background: #fff0f0; color: #c9333b; }
 .student-question h2 { margin: 16px 0 24px; font-size: 32px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; font-weight: 700; letter-spacing: -.6px; }
 .student-question__footer { margin-top: 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
+.student-question__footer--transition { margin-top: 40px; }
 .student-question__hint { color: var(--student-muted); font-size: 12px; }
 .student-question__notice { margin-top: 16px; color: #c9333b; font-size: 13px; font-weight: 600; }
 @media (max-width: 600px) { .student-question__body { padding: 20px; } .student-question h2 { font-size: 24px; line-height: 1.5; } }

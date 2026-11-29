@@ -3,6 +3,7 @@ import StudentAnswerOptions from './StudentAnswerOptions'
 import { CountdownBar } from '../../quiz/components/CountdownBar'
 import { QuizTransitionCountdown } from '../../quiz/components/QuizTransitionCountdown'
 import { AnswerRevealOverlay } from './AnswerRevealOverlay'
+import { QuizCompletionNotice } from './QuizCompletionNotice'
 import { QuestionImage } from '../../../shared/components/QuestionImage'
 import type { ImageMetadata } from '../../../shared/api/image'
 import type { QuizQuestion, RoomPhase } from '../types/student.types'
@@ -54,8 +55,9 @@ export default function StudentQuizQuestion({ question, image, index, total, pha
         <QuestionImage image={image} />
         <StudentAnswerOptions key={`${index}:${question.title}`} options={question.options} selected={selected} correctAnswer={question.correctAnswer} mode={revealed ? 'results' : 'answer'} disabled={phase !== 'question'} onSelect={onSelect} />
         {notice && <p className="student-question__notice" role="alert">{notice}</p>}
-        <div className="student-question__footer">
-          {countingDown ? <QuizTransitionCountdown seconds={secondsLeft} label={isLast ? '전체 결과 보기' : '다음 문제'} compact totalSeconds={5} /> :
+        <div className={`student-question__footer${countingDown ? ' student-question__footer--transition' : ''}`}>
+          {countingDown ? isLast ? <QuizCompletionNotice seconds={secondsLeft} /> :
+            <QuizTransitionCountdown seconds={secondsLeft} label="다음 문제" compact totalSeconds={5} /> :
             <p className="student-question__hint" role={showingReveal ? undefined : 'status'}>{hint}</p>}
         </div>
       </div>
