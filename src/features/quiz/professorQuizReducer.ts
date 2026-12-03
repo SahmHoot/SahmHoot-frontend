@@ -17,7 +17,7 @@ export interface ActiveQuestion {
   image?: QuestionOpenedMessage['image']
   choices: RunChoice[]
   closesAt: string
-  /** 첫 문항의 준비 종료 시각. 메시지의 서버 시각 또는 스냅샷의 openedAt에서 파생한다. */
+  /** 첫 문항에서 서버가 답안을 받기 시작하는 시각. */
   startCountdownEndsAt?: string
   timeLimitSeconds: number
   answeredCount: number
@@ -94,11 +94,9 @@ export function professorQuizReducer(
             image: message.image,
             choices: message.choices,
             closesAt: message.closesAt,
-            // 마감 시각의 올림분이 준비 시간에 더해지지 않도록 메시지의 서버 시각을 기준으로 삼는다.
-            // 늦게 발행된 메시지도 기존 제한시간 앞의 경계를 넘겨 기다리지 않는다.
+            // 첫 문항은 서버의 시작 시각에 제한시간을 더해 마감 시각을 계산한다.
             startCountdownEndsAt: message.questionNo === 1
-              ? new Date(Math.min(Date.parse(message.sentAt) + 3000,
-                  Date.parse(message.closesAt) - message.timeLimitSeconds * 1000)).toISOString()
+              ? new Date(Date.parse(message.closesAt) - message.timeLimitSeconds * 1000).toISOString()
               : undefined,
             timeLimitSeconds: message.timeLimitSeconds,
             answeredCount: 0,

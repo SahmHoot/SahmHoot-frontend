@@ -80,26 +80,21 @@ test('다음 문항·정답 확인·중단·결과에는 첫 시작 연출을 �
   assert.doesNotMatch(render({ phase: 'results', runId: 1, result: { questions: [] } }), /quiz-start-stage/)
 })
 
-test('마감 시각이 초 단위로 올림돼도 시작 숫자 3·2·1은 각각 1초씩 표시한다', () => {
-  for (const fraction of [1, 200, 500, 999]) {
-    for (const offset of [-300000, 0, 300000]) {
-      const receivedAt = fraction - offset
-      const state = reducer.professorQuizReducer(reducer.initialProfessorQuiz, { kind: 'message', receivedAt,
-        message: { type: 'QUESTION_OPENED', sentAt: new Date(fraction).toISOString(),
-          ...first(), closesAt: new Date(64000).toISOString() } })
-      for (const [elapsed, count] of [[0, 3], [999, 3], [1000, 2], [1999, 2], [2000, 1], [2999, 1]]) {
-        assert.match(render(state, receivedAt + elapsed), new RegExp(`퀴즈 시작까지 ${count}초`),
-          `시작 밀리초=${fraction}, 시계 보정=${offset}, 경과=${elapsed}`)
-      }
-      assert.doesNotMatch(render(state, receivedAt + 3000), /quiz-start-stage/)
-      assert.match(render(state, receivedAt + 3000), /data-seconds="60"/)
-      now = receivedAt + 1000
-      assert.match(renderToStaticMarkup(jsx.jsx(professor.QuizQuestion, { quiz: state, participants: 2, onStop() {} })), /학생 준비 중/)
-      now = receivedAt + 3000
-      const teacher = renderToStaticMarkup(jsx.jsx(professor.QuizQuestion, { quiz: state, participants: 2, onStop() {} }))
-      assert.doesNotMatch(teacher, /학생 준비 중|quiz-start-stage/)
-      assert.match(teacher, /남은 시간 1:00/)
+test('첫 문항은 시계 오차가 있어도 서버가 답을 받기 시작할 때 표시한다', () => {
+  for (const offset of [-300000, 0, 300000]) {
+    const state = reducer.professorQuizReducer(reducer.initialProfessorQuiz, {
+      kind: 'message', receivedAt: 700 - offset,
+      message: { type: 'QUESTION_OPENED', sentAt: new Date(700).toISOString(),
+        ...first(), closesAt: new Date(64000).toISOString() },
+    })
+    for (const [serverTime, count] of [[700, 3], [2000, 2], [3000, 1], [3999, 1]]) {
+      assert.match(render(state, serverTime - offset), new RegExp(`퀴즈 시작까지 ${count}초`))
     }
+    now = 3999 - offset
+    assert.match(renderToStaticMarkup(jsx.jsx(professor.QuizQuestion, { quiz: state, participants: 2, onStop() {} })), /학생 준비 중/)
+    assert.match(render(state, 4000 - offset), /data-seconds="60"/)
+    assert.doesNotMatch(render(state, 4000 - offset), /quiz-start-stage/)
+    assert.match(renderToStaticMarkup(jsx.jsx(professor.QuizQuestion, { quiz: state, participants: 2, onStop() {} })), /남은 시간 1:00/)
   }
 })
 
