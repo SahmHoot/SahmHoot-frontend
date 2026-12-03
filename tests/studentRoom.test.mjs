@@ -43,6 +43,8 @@ function renderRoom(classroom) {
     '../../room/RoomEndedNotice': { RoomEndedNotice: () => null },
     '../../room/ClassroomStatus': { ClassroomStatus: () => null },
     '../../quiz/hooks/useServerCountdown': { useServerCountdown: () => 0 },
+    '../../quiz/serverClock': load('quiz/serverClock.ts', {}),
+    '../../quiz/components/QuizStartCountdown': { QuizStartCountdown: () => null },
     '../components/StudentHeader': none,
     '../components/StudentChat': StudentChat,
     '../components/StudentQuizQuestion': none,

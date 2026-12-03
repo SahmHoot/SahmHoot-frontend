@@ -284,7 +284,8 @@ test('시작·중단·결과 닫기는 서버 메시지로만 화면 배치를 �
   const room = setup()
   room.snapshot(state())
   room.message('quiz', { type: 'QUESTION_OPENED', sentAt: time, runId: 7, runQuestionId: 71, questionNo: 1,
-    totalQuestions: 1, content: question.content, choices: question.choices, closesAt: question.closesAt })
+    totalQuestions: 1, content: question.content, choices: question.choices, closesAt: question.closesAt,
+    timeLimitSeconds: question.timeLimitSeconds })
   assert.equal(room.render().quiz.phase, 'question')
   room.message('quiz', { type: 'QUIZ_CANCELED', sentAt: time, runId: 7 })
   assert.equal(room.render().quiz.phase, 'waiting')

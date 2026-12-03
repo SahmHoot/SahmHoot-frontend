@@ -43,7 +43,7 @@ export function ProfessorRoom({
   useEffect(() => {
     setChoosing(false)
     setStopping(false)
-  }, [waiting])
+  }, [waiting, quizReady, room.id])
   if (!room.active) return <Navigate to="/professor" replace />
   if (quiz.phase === 'results') return <Navigate to="/professor/room/results" replace />
   return (
@@ -93,7 +93,7 @@ export function ProfessorRoom({
         notices={notices}
         onUnpin={onUnpin}
       />
-      {choosing && (
+      {choosing && waiting && quizReady && (
         <Modal title="출제할 문제 세트 선택" onClose={() => setChoosing(false)}>
           <RoomSetPicker
             onStart={(selected) => {

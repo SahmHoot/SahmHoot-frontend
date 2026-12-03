@@ -1,5 +1,6 @@
 import "./QuizQuestion.css";
 import { useServerCountdown } from "../../quiz/hooks/useServerCountdown";
+import { remainingSeconds } from "../../quiz/serverClock";
 import type { ProfessorQuizState } from "../../quiz/professorQuizReducer";
 import { CountdownBar } from "../../quiz/components/CountdownBar";
 import { Icon } from "./Icon";
@@ -13,8 +14,13 @@ function timerText(
   if (quiz.phase === "between") {
     return `${quiz.isLast ? "결과까지" : "다음 문제까지"} ${seconds}초`;
   }
+  const startSeconds = quiz.startCountdownEndsAt
+    ? remainingSeconds(quiz.startCountdownEndsAt, quiz.clockOffsetMs, Date.now())
+    : seconds - quiz.timeLimitSeconds;
+  if (quiz.questionNo === 1 && startSeconds > 0) return "학생 준비 중";
   if (seconds === 0) return "마감 중";
-  return `남은 시간 ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const remaining = Math.min(seconds, quiz.timeLimitSeconds);
+  return `남은 시간 ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
 }
 
 export function QuizQuestion({
@@ -35,7 +41,7 @@ export function QuizQuestion({
   const responseCount = quiz.answeredCount;
   return (
     <>
-      <section className="quiz-question">
+      <section key={`${quiz.runId}:${quiz.runQuestionId}`} className="quiz-question">
         <CountdownBar
           closesAt={quiz.closesAt} clockOffsetMs={quiz.clockOffsetMs}
           timeLimitSeconds={quiz.timeLimitSeconds} secondsLeft={seconds}
@@ -87,8 +93,8 @@ export function QuizQuestion({
           />
         </div>
         <p className="quiz-question__response-help">
-          정답·분포는 퀴즈가 끝난 뒤 결과 화면에서 · 문항 마감 후 3초 뒤 다음
-          문항으로 이동합니다.
+          정답·분포는 퀴즈가 끝난 뒤 결과 화면에서 · 학생은 정답 공개 연출 뒤
+          기존 문제에서 정답을 5초간 확인하고 다음 문항으로 이동합니다.
         </p>
       </section>
     </>

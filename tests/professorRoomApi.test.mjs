@@ -245,6 +245,49 @@ test('퀴즈 중단·세트 삭제 확인창은 닫기 버튼 없이 취소와 �
   assert.equal(deletes, 1)
 })
 
+test('교수는 연출 없이 바로 시작 요청을 보내며 취소·연결 해제·회차/수업 전환 시 선택 창을 닫는다', () => {
+  function find(element, predicate) {
+    if (!element || typeof element !== 'object') return undefined
+    if (predicate(element)) return element
+    for (const child of [element.props?.children].flat(Infinity)) { const found = find(child, predicate); if (found) return found }
+  }
+  const Modal = () => null
+  const RoomSetPicker = () => null
+  const dependencies = {
+    'react/jsx-runtime': jsxRuntime, './ProfessorRoom.css': {}, 'react-router-dom': {},
+    '../components/Icon': {}, '../components/Reactions': {},
+    '../components/JoinCode': {}, '../components/Chat': {}, '../components/QuizQuestion': {},
+    '../components/RoomSetPicker': { RoomSetPicker }, '../components/Modal': { Modal },
+  }
+  for (const scenario of ['complete', 'cancel', 'disconnect', 'another-run', 'another-room']) {
+    const requests = []
+    const screen = harness('professor/screens/ProfessorRoom', 'ProfessorRoom', dependencies, 'tsx')
+    let props = { room: { ...noRoom, id: 38, active: true }, quiz: { phase: 'waiting' }, quizReady: true,
+      onStartQuiz: id => requests.push(id) }
+    const render = () => screen.render(props)
+    const modal = () => find(render(), element => element.type === Modal)
+    find(render(), element => element.type === 'button' && element.props.className === 'professor-room__start-button').props.onClick()
+    assert.deepEqual(requests, [])
+    if (scenario === 'complete') {
+      find(modal(), element => element.type === RoomSetPicker).props.onStart({ id: 63 })
+      assert.deepEqual(requests, [63])
+      assert.equal(modal(), undefined)
+    } else {
+      if (scenario === 'cancel') modal().props.onClose()
+      if (scenario === 'disconnect') props = { ...props, quizReady: false }
+      if (scenario === 'another-run') props = { ...props, quiz: { phase: 'question' } }
+      if (scenario === 'another-room') props = { ...props, room: { ...props.room, id: 52 } }
+      render()
+      assert.equal(modal(), undefined)
+      props = { ...props, quizReady: true, quiz: { phase: 'waiting' } }
+      render()
+      assert.equal(modal(), undefined)
+      assert.deepEqual(requests, [])
+    }
+    screen.unmount()
+  }
+})
+
 test('종료 중 중복 요청·닫기를 막고 실패 시 방을 유지한 뒤 재시도로 종료한다', async () => {
   let reject
   let fail = true

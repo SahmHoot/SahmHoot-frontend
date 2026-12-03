@@ -1,0 +1,21 @@
+.quiz-completion { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; padding: 8px 0; text-align: center; animation: quiz-completion-arrive .45s ease-out both; }
+.quiz-completion__mark { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--student-soft); color: var(--color-brand-secondary); }
+.quiz-completion__mark::before { content: ''; position: absolute; inset: 0; border: 1px solid currentColor; border-radius: inherit; animation: quiz-completion-halo .8s ease-out both; }
+.quiz-completion__mark svg { width: 32px; height: 32px; }
+.quiz-completion__mark path { stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; animation: quiz-completion-check .5s .12s ease-out forwards; }
+.quiz-completion > strong { margin-top: 2px; color: var(--student-ink); font-size: 20px; font-weight: 800; line-height: 1.4; }
+.quiz-completion > p { color: var(--student-muted); font-size: 13px; line-height: 1.5; }
+.quiz-completion__progress { width: 156px; height: 4px; margin-top: 6px; overflow: hidden; border-radius: 999px; background: var(--color-brand-soft); }
+.quiz-completion__progress i { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--color-brand-secondary); transform-origin: left; animation: quiz-completion-progress 1s linear both; }
+.quiz-completion__announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@keyframes quiz-completion-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes quiz-completion-halo { from { opacity: .3; transform: scale(.9); } to { opacity: 0; transform: scale(1.45); } }
+@keyframes quiz-completion-check { to { stroke-dashoffset: 0; } }
+@keyframes quiz-completion-progress { from { transform: scaleX(var(--completion-from)); } to { transform: scaleX(var(--completion-to)); } }
+@media (max-width: 600px) { .quiz-completion > strong { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) {
+  .quiz-completion, .quiz-completion__mark::before, .quiz-completion__mark path, .quiz-completion__progress i { animation: none; }
+  .quiz-completion__mark::before { display: none; }
+  .quiz-completion__mark path { stroke-dashoffset: 0; }
+  .quiz-completion__progress i { transform: scaleX(var(--completion-from)); }
+}

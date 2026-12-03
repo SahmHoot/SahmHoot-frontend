@@ -17,6 +17,8 @@ export interface ActiveQuestion {
   image?: QuestionOpenedMessage['image']
   choices: RunChoice[]
   closesAt: string
+  /** 첫 문항에서 서버가 답안을 받기 시작하는 시각. */
+  startCountdownEndsAt?: string
   timeLimitSeconds: number
   answeredCount: number
   clockOffsetMs: number
@@ -26,7 +28,7 @@ export interface ActiveQuestion {
  * 교수 화면 상태. DB 상태가 아니라 메시지에서 파생한 화면 상태다.
  * - waiting: 대기
  * - question: 문항 진행 중. 남은 시간이 0이면 화면은 "마감 중"을 표시한다
- * - between: 문항이 닫힌 뒤 다음 문항·결과까지 3초
+ * - between: 문항이 닫힌 뒤 정답 공개 연출 3초 + 기존 문제에서 카운트다운 5초
  * - results: 결과 화면
  */
 export type ProfessorQuizState =
@@ -92,6 +94,10 @@ export function professorQuizReducer(
             image: message.image,
             choices: message.choices,
             closesAt: message.closesAt,
+            // 첫 문항은 서버의 시작 시각에 제한시간을 더해 마감 시각을 계산한다.
+            startCountdownEndsAt: message.questionNo === 1
+              ? new Date(Date.parse(message.closesAt) - message.timeLimitSeconds * 1000).toISOString()
+              : undefined,
             timeLimitSeconds: message.timeLimitSeconds,
             answeredCount: 0,
             clockOffsetMs: clockOffsetMs(message.sentAt, receivedAt),
@@ -181,8 +187,9 @@ function fromSnapshot(snapshot: RoomStateResponse, receivedAt: number): Professo
     image: question.image,
     choices: question.choices,
     closesAt: question.closesAt,
+    startCountdownEndsAt: question.questionNo === 1 ? question.openedAt : undefined,
     timeLimitSeconds: question.timeLimitSeconds,
-    // 서버는 QUESTION 단계에서만 응답 인원을 준다. 3초 대기 중에 새로고침하면 다음 문항까지 0으로 보인다.
+    // 서버는 QUESTION 단계에서만 응답 인원을 준다. 피드백 중 새로고침하면 다음 문항까지 0으로 보인다.
     answeredCount:
       snapshot.progress?.runQuestionId === question.runQuestionId ? snapshot.progress.answeredCount : 0,
     clockOffsetMs: clockOffsetMs(snapshot.serverTime, receivedAt),
